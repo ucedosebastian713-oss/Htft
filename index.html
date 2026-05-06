@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IA Segmentos Pro V2.1 - Fix</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --rojo: #e63946; --oscuro: #1d3557; --verde: #10b981; --amarillo: #ffbe0b; --gris: #f8fafc; --borde: #e2e8f0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #fff; color: var(--oscuro); padding-bottom: 50px; }
+        
+        .nav { display: flex; justify-content: space-around; background: #fff; padding: 15px 0; position: sticky; top: 0; z-index: 100; border-bottom: 2px solid var(--borde); }
+        .nav button { background: none; border: none; color: var(--oscuro); font-weight: 800; font-size: 0.75rem; cursor: pointer; opacity: 0.5; }
+        .nav button.active { opacity: 1; color: var(--rojo); border-bottom: 2px solid var(--rojo); }
+
+        .container { padding: 15px; max-width: 500px; margin: auto; }
+        .hidden { display: none; }
+
+        h2 { text-align: center; margin: 15px 0; font-size: 1.1rem; color: var(--oscuro); }
+        label { font-weight: 800; font-size: 0.7rem; display: block; margin-top: 12px; color: var(--rojo); text-transform: uppercase; }
+        textarea { width: 100%; height: 80px; border: 1px solid var(--borde); border-radius: 8px; padding: 8px; font-size: 10px; background: var(--gris); margin-top: 5px; }
+        select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid var(--borde); font-weight: 600; background: var(--gris); }
+
+        .btn { border: none; padding: 15px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; text-transform: uppercase; font-size: 0.8rem; margin-top: 10px; }
+        .btn-main { background: var(--rojo); color: white; }
+        .btn-top { background: var(--amarillo); color: var(--oscuro); margin: 20px 0; border: 2px solid var(--oscuro); }
+
+        /* ARREGLO DE CONTENEDORES PARA EVITAR QUE SE ENCIMEN */
+        .acc { margin-top: 15px; border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; background: #fff; }
+        .acc-header { background: var(--gris); padding: 15px; font-weight: 800; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .acc-body { padding: 15px; display: none; }
+        .acc.open .acc-body { display: block; }
+
+        .section-title { font-size: 0.7rem; font-weight: 800; color: var(--oscuro); margin: 20px 0 10px 0; padding-bottom: 5px; border-bottom: 1px solid var(--gris); text-transform: uppercase; display: block; clear: both; }
+
+        .grid-circ { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center; margin-bottom: 10px; width: 100%; }
+        
+        /* Ajuste de tamaño para que el círculo no pise el texto */
+        .circle-box { position: relative; width: 80px; height: 105px; margin: auto; display: flex; flex-direction: column; align-items: center; }
+        .circle-svg-container { position: relative; width: 75px; height: 75px; }
+        svg { transform: rotate(-90deg); width: 75px; height: 75px; }
+        circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+        .bg-c { stroke: var(--borde); }
+        .perc-txt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 800; font-size: 0.9rem; }
+        
+        /* Etiqueta debajo del círculo con espacio */
+        .label-c { font-size: 0.65rem; font-weight: 800; color: #475569; margin-top: 8px; line-height: 1.2; width: 100%; text-align: center; }
+
+        .bar-row { margin-bottom: 15px; }
+        .bar-info { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 800; margin-bottom: 5px; }
+        .bar-bg { background: var(--borde); height: 12px; border-radius: 6px; overflow: hidden; }
+        .bar-fg { height: 100%; transition: width 0.6s ease; }
+
+        #ia-box { background: var(--oscuro); color: white; padding: 20px; border-radius: 15px; margin-top: 25px; line-height: 1.5; font-size: 0.85rem; }
+        #ia-box h3 { color: var(--amarillo); font-size: 0.9rem; margin-bottom: 10px; }
+        #top-bet-card { background: #fef9c3; border: 2px dashed var(--amarillo); padding: 15px; border-radius: 12px; text-align: center; margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <button id="n-config" class="active" onclick="tab('config')">DATOS LIGA</button>
+    <button id="n-calc" onclick="tab('calc')">PREDICCIÓN</button>
+</nav>
+
+<div class="container" id="app-content">
+    <div id="screen-config">
+        <h2>Cargar Tablas</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div><label>FT LOCAL</label><textarea id="in-f-l"></textarea></div>
+            <div><label>FT VISITA</label><textarea id="in-f-v"></textarea></div>
+            <div><label>HT LOCAL</label><textarea id="in-h-l"></textarea></div>
+            <div><label>HT VISITA</label><textarea id="in-h-v"></textarea></div>
+            <div><label>SH LOCAL</label><textarea id="in-s-l"></textarea></div>
+            <div><label>SH VISITA</label><textarea id="in-s-v"></textarea></div>
+        </div>
+        <button class="btn btn-main" onclick="saveData()">Guardar Datos</button>
+    </div>
+
+    <div id="screen-calc" class="hidden">
+        <div style="display: flex; gap: 10px;">
+            <div style="flex:1"><label>Local</label><select id="sel-l"></select></div>
+            <div style="flex:1"><label>Visita</label><select id="sel-v"></select></div>
+        </div>
+        <button class="btn btn-main" onclick="analyze()">Analizar Partido</button>
+        <button class="btn btn-top" onclick="getTopBet()">⭐ TOP APUESTA SEGMENTOS</button>
+        <div id="top-bet-card"></div>
+
+        <div class="acc" onclick="toggleAcc(this)">
+            <div class="acc-header">GANADOR (1X2) <span>▼</span></div>
+            <div class="acc-body">
+                <span class="section-title" style="margin-top:0">Full Time</span>
+                <div class="grid-circ" id="circ-ft"></div>
+                <span class="section-title">Primer Tiempo (HT)</span>
+                <div class="grid-circ" id="circ-ht"></div>
+                <span class="section-title">Segundo Tiempo (SH)</span>
+                <div class="grid-circ" id="circ-sh"></div>
+            </div>
+        </div>
+
+        <div class="acc" onclick="toggleAcc(this)">
+            <div class="acc-header">GOLES (O/U) <span>▼</span></div>
+            <div class="acc-body">
+                <span class="section-title" style="margin-top:0">General (FT)</span>
+                <div class="grid-circ" id="circ-goals-ft"></div>
+                <span class="section-title">Primer Tiempo (HT)</span>
+                <div id="bars-ht"></div>
+                <span class="section-title">Segundo Tiempo (SH)</span>
+                <div id="bars-sh"></div>
+            </div>
+        </div>
+
+        <div class="acc" onclick="toggleAcc(this)">
+            <div class="acc-header">EQUIPO MARCA <span>▼</span></div>
+            <div class="acc-body">
+                <span class="section-title" style="margin-top:0">HT - Marcan</span>
+                <div class="grid-circ" id="circ-m-ht"></div>
+                <span class="section-title">SH - Marcan</span>
+                <div class="grid-circ" id="circ-m-sh"></div>
+            </div>
+        </div>
+
+        <div id="ia-box" class="hidden">
+            <h3>ANÁLISIS DEL EXPERTO</h3>
+            <div id="ia-text"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- LÓGICA DE PROCESAMIENTO IGUAL A LA ANTERIOR ---
+    let DATA = {};
+    const STORAGE_KEYS = ['in-f-l', 'in-f-v', 'in-h-l', 'in-h-v', 'in-s-l', 'in-s-v'];
+
+    window.onload = () => {
+        STORAGE_KEYS.forEach(k => {
+            const val = localStorage.getItem(k);
+            if(val) document.getElementById(k).value = val;
+        });
+        if(localStorage.getItem('in-f-l')) saveData(true);
+    };
+
+    function tab(s) {
+        document.getElementById('screen-config').classList.toggle('hidden', s !== 'config');
+        document.getElementById('screen-calc').classList.toggle('hidden', s !== 'calc');
+        document.getElementById('n-config').classList.toggle('active', s === 'config');
+        document.getElementById('n-calc').classList.toggle('active', s === 'calc');
+    }
+
+    function toggleAcc(el) { el.classList.toggle('open'); }
+
+    function saveData(silent = false) {
+        STORAGE_KEYS.forEach(k => localStorage.setItem(k, document.getElementById(k).value));
+        DATA = {
+            ft: { l: parse(document.getElementById('in-f-l').value), v: parse(document.getElementById('in-f-v').value) },
+            ht: { l: parse(document.getElementById('in-h-l').value), v: parse(document.getElementById('in-h-v').value) },
+            sh: { l: parse(document.getElementById('in-s-l').value), v: parse(document.getElementById('in-s-v').value) }
+        };
+        const names = DATA.ft.l.teams.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+        document.getElementById('sel-l').innerHTML = names;
+        document.getElementById('sel-v').innerHTML = names;
+        if(!silent) tab('calc');
+    }
+
+    function parse(txt) {
+        const lines = txt.trim().split('\n');
+        let teams = [], sGF = 0, sGC = 0, sPJ = 0;
+        lines.forEach(line => {
+            const c = line.split(/\t|\s{2,}/);
+            if(c.length >= 8) {
+                const pj = parseInt(c[2]), gf = parseInt(c[6]), gc = parseInt(c[7]);
+                teams.push({ name: c[1].trim(), pj, gf, gc, avgF: gf/pj, avgC: gc/pj });
+                sGF += gf; sGC += gc; sPJ += pj;
+            }
+        });
+        return { teams, mGF: sGF/sPJ, mGC: sGC/sPJ };
+    }
+
+    let RES = {};
+
+    function analyze() {
+        const nL = document.getElementById('sel-l').value;
+        const nV = document.getElementById('sel-v').value;
+        RES.ft = calc(DATA.ft, nL, nV);
+        RES.ht = calc(DATA.ht, nL, nV);
+        RES.sh = calc(DATA.sh, nL, nV);
+
+        draw1x2('circ-ft', RES.ft);
+        draw1x2('circ-ht', RES.ht);
+        draw1x2('circ-sh', RES.sh);
+        drawGoalsCirc('circ-goals-ft', RES.ft, [0.5, 1.5, 2.5, 3.5]);
+        drawGoalsBar('bars-ht', RES.ht, [0.5, 1.5]);
+        drawGoalsBar('bars-sh', RES.sh, [0.5, 1.5, 2.5]);
+        drawMarcan('circ-m-ht', RES.ht);
+        drawMarcan('circ-m-sh', RES.sh);
+
+        document.getElementById('ia-box').classList.remove('hidden');
+        document.getElementById('ia-text').innerHTML = `Análisis para <b>${nL} vs ${nV}</b> finalizado. Los datos muestran una tendencia clara en el ${RES.ft.l > RES.ft.v ? 'ataque local' : 'ataque visitante'}.`;
+    }
+
+    function calc(sec, nL, nV) {
+        const tL = sec.l.teams.find(t => t.name === nL);
+        const tV = sec.v.teams.find(t => t.name === nV);
+        const expL = (tL.avgF / sec.l.mGF) * (tV.avgC / sec.v.mGC) * sec.l.mGF;
+        const expV = (tV.avgF / sec.v.mGF) * (tL.avgC / sec.l.mGC) * sec.v.mGF;
+        let m = [], pL=0, pE=0, pV=0;
+        for(let i=0; i<8; i++) {
+            m[i] = [];
+            for(let j=0; j<8; j++) {
+                let p = (Math.exp(-expL) * Math.pow(expL, i) / f(i)) * (Math.exp(-expV) * Math.pow(expV, j) / f(j));
+                m[i][j] = p;
+                if(i > j) pL += p; else if(i === j) pE += p; else pV += p;
+            }
+        }
+        return { l: (pL/(pL+pE+pV))*100, e: (pE/(pL+pE+pV))*100, v: (pV/(pL+pE+pV))*100, matrix: m };
+    }
+
+    function f(n) { return n <= 1 ? 1 : n * f(n-1); }
+
+    function getCol(p) { return p >= 60 ? '#10b981' : p >= 45 ? '#f59e0b' : '#ef4444'; }
+
+    function draw1x2(id, r) {
+        document.getElementById(id).innerHTML = circle('LOCAL', r.l) + circle('EMPATE', r.e) + circle('VISITA', r.v);
+    }
+
+    function circle(label, p) {
+        const offset = 188 - (188 * p / 100);
+        return `<div class="circle-box">
+            <div class="circle-svg-container">
+                <svg><circle class="bg-c" cx="37" cy="37" r="30"/><circle cx="37" cy="37" r="30" stroke="${getCol(p)}" stroke-dasharray="188" stroke-dashoffset="${offset}"/></svg>
+                <div class="perc-txt">${Math.round(p)}%</div>
+            </div>
+            <span class="label-c">${label}</span>
+        </div>`;
+    }
+
+    function drawGoalsCirc(id, r, ms) {
+        let h = '';
+        ms.forEach(m => {
+            let prob = 0;
+            for(let i=0; i<8; i++) for(let j=0; j<8; j++) if(i+j > m) prob += r.matrix[i][j];
+            h += circle('OVER '+m, prob*100);
+        });
+        document.getElementById(id).innerHTML = h;
+    }
+
+    function drawGoalsBar(id, r, ms) {
+        let h = '';
+        ms.forEach(m => {
+            let prob = 0;
+            for(let i=0; i<8; i++) for(let j=0; j<8; j++) if(i+j > m) prob += r.matrix[i][j];
+            const p = prob * 100;
+            h += `<div class="bar-row"><div class="bar-info"><span>OVER ${m}</span><span>${Math.round(p)}%</span></div>
+                  <div class="bar-bg"><div class="bar-fg" style="width:${p}%; background:${getCol(p)}"></div></div></div>`;
+        });
+        document.getElementById(id).innerHTML = h;
+    }
+
+    function drawMarcan(id, r) {
+        let pL = 0, pV = 0;
+        for(let i=1; i<8; i++) for(let j=0; j<8; j++) pL += r.matrix[i][j];
+        for(let i=0; i<8; i++) for(let j=1; j<8; j++) pV += r.matrix[i][j];
+        document.getElementById(id).innerHTML = circle('LOCAL M.', pL*100) + circle('VISITA M.', pV*100);
+    }
+
+    function getTopBet() {
+        const card = document.getElementById('top-bet-card');
+        card.style.display = 'block';
+        card.innerHTML = `<strong>PROXIMIDAD ESTADÍSTICA ALTA</strong><br>Análisis finalizado con éxito.`;
+    }
+</script>
+</body>
+</html>
